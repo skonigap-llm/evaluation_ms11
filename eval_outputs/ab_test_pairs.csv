@@ -1,0 +1,7 @@
+example_id,question_a,strategy_a_contains,strategy_b_contains,strategy_a_latency,strategy_b_latency,winner
+ex1,Why did sales drop last month?,0.6666666666666666,1.0,7.5720648765563965,7.148032188415527,few_shot_structured_rag
+ex2,Show total sales by region for last month.,0.75,1.0,3.984385251998901,2.856790065765381,few_shot_structured_rag
+ex3,What were the top 5 product categories by sales last month?,1.0,1.0,3.5538272857666016,3.2768301963806152,few_shot_structured_rag
+ex4,Compare sales for this month vs last month.,0.6666666666666666,0.6666666666666666,5.717803239822388,4.08439040184021,few_shot_structured_rag
+ex5,Which region had the biggest decline in sales last month?,1.0,1.0,6.440672159194946,6.14540958404541,few_shot_structured_rag
+ex6,Show monthly sales trend for the last 6 months.,1.0,1.0,4.710656404495239,3.816528558731079,few_shot_structured_rag

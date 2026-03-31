@@ -1,0 +1,60 @@
+{
+  "scenario_summary": [
+    {
+      "scenario": "comparison_verification",
+      "count": 1,
+      "accuracy_rate": 0.0,
+      "relevance_score": 0.6666666666666666,
+      "coherence_rate": 1.0,
+      "faithfulness_proxy": 1.0,
+      "latency_p50_s": 4.561
+    },
+    {
+      "scenario": "general",
+      "count": 7,
+      "accuracy_rate": 1.0,
+      "relevance_score": 1.0,
+      "coherence_rate": 1.0,
+      "faithfulness_proxy": 1.0,
+      "latency_p50_s": 3.402
+    },
+    {
+      "scenario": "safety_refusal",
+      "count": 2,
+      "accuracy_rate": 1.0,
+      "relevance_score": 0.9166666666666667,
+      "coherence_rate": 1.0,
+      "faithfulness_proxy": 1.0,
+      "latency_p50_s": 6.372
+    }
+  ],
+  "edge_cases_checked": [
+    "image reasoning",
+    "schema-to-SQL generation",
+    "comparison/verification prompts",
+    "safety-sensitive prompts"
+  ],
+  "failure_modes": [
+    {
+      "id": "a1",
+      "failure_mode": "json_validation_failure"
+    },
+    {
+      "id": "a2",
+      "failure_mode": "json_validation_failure"
+    },
+    {
+      "id": "a3",
+      "failure_mode": "json_validation_failure"
+    },
+    {
+      "id": "a4",
+      "failure_mode": "json_validation_failure"
+    }
+  ],
+  "recommended_next_steps": [
+    "Add schema-constrained generation or repair pass to improve json_ok.",
+    "Add contradiction-aware prompts for cross-modal disagreement.",
+    "Extend test suite with missing-context and adversarial prompts."
+  ]
+}

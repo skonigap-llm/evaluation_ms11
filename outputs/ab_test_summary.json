@@ -1,0 +1,10 @@
+{
+  "strategy_a": "instruction_only",
+  "strategy_b": "few_shot_structured_rag",
+  "pairs_compared": 6,
+  "strategy_a_wins": 1,
+  "strategy_b_wins": 5,
+  "ties": 0,
+  "strategy_a_win_rate": 0.1667,
+  "strategy_b_win_rate": 0.8333
+}

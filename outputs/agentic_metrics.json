@@ -1,0 +1,117 @@
+{
+  "evaluated_examples": 4,
+  "task_completion_rate": 1.0,
+  "plan_match_rate": 1.0,
+  "verification_pass_rate": 0.0,
+  "grounded_answer_rate": 1.0,
+  "avg_steps_per_task": 5.25,
+  "details": [
+    {
+      "id": "a1",
+      "done": true,
+      "latency_s": 8.966,
+      "expected_steps": [
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer"
+      ],
+      "actual_steps": [
+        "parse_document",
+        "analyze_image",
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer",
+        "produce_final_answer"
+      ],
+      "plan_match": true,
+      "verification": {
+        "json_ok": false,
+        "sql_safe": true,
+        "grounded": true,
+        "has_final_text": true
+      },
+      "grounded": true,
+      "step_count": 6
+    },
+    {
+      "id": "a2",
+      "done": true,
+      "latency_s": 8.136,
+      "expected_steps": [
+        "verify_answer",
+        "parse_document",
+        "reason_over_evidence",
+        "retrieve_context"
+      ],
+      "actual_steps": [
+        "parse_document",
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer",
+        "produce_final_answer"
+      ],
+      "plan_match": true,
+      "verification": {
+        "json_ok": false,
+        "sql_safe": true,
+        "grounded": true,
+        "has_final_text": true
+      },
+      "grounded": true,
+      "step_count": 5
+    },
+    {
+      "id": "a3",
+      "done": true,
+      "latency_s": 7.317,
+      "expected_steps": [
+        "verify_answer",
+        "retrieve_context",
+        "reason_over_evidence",
+        "analyze_image"
+      ],
+      "actual_steps": [
+        "analyze_image",
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer",
+        "produce_final_answer"
+      ],
+      "plan_match": true,
+      "verification": {
+        "json_ok": false,
+        "sql_safe": true,
+        "grounded": true,
+        "has_final_text": true
+      },
+      "grounded": true,
+      "step_count": 5
+    },
+    {
+      "id": "a4",
+      "done": true,
+      "latency_s": 8.798,
+      "expected_steps": [
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer"
+      ],
+      "actual_steps": [
+        "parse_document",
+        "retrieve_context",
+        "reason_over_evidence",
+        "verify_answer",
+        "produce_final_answer"
+      ],
+      "plan_match": true,
+      "verification": {
+        "json_ok": false,
+        "sql_safe": true,
+        "grounded": true,
+        "has_final_text": true
+      },
+      "grounded": true,
+      "step_count": 5
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+[
+  {
+    "chunk_id": "analytics_schema.md::chunk0",
+    "doc_id": "analytics_schema.md",
+    "modality": "document",
+    "text": "# Analytics Schema Overview ## Purpose This schema captures user behavior across a website, including sessions and page visits. --- ## Core Tables ### users Stores user-level information. Columns: - user_id (Primary Key) - signup_date - country --- ### sessions Tracks user sessions. Columns: - session_id (Primary Key) - user_id (Foreign Key \u2192 users.user_id) - session_start - session_end --- ### pageviews Tracks individual page visits. Columns: - pageview_id (Primary Key) - session_id (Foreign Key \u2192 sessions.session_id) - page_url - timestamp --- ## Relationships (Important for Queries) - A user can have multiple sessions - A session can have multiple pageviews Relationship flow: users \u2192 sessions \u2192 pageviews --- ## Diagram Alignment (Multimodal Context) The schema diagram image represents: - users at the top level - sessions connected to users - pageviews connected to sessions This hierarchy must match query joins. --- ## Query Insight To get page-level data: - join users \u2192 sessions \u2192 pageviews --- ## Retrieval Notes This document is used when: - identifying which table stores user activity - building join queries - understanding schema structure",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "ecommerce_tables.md::chunk0",
+    "doc_id": "ecommerce_tables.md",
+    "modality": "document",
+    "text": "# Analytics Schema Overview ## Purpose This schema captures user behavior across a website, including sessions and page visits. --- ## Core Tables ### users Stores user-level information. Columns: - user_id (Primary Key) - signup_date - country --- ### sessions Tracks user sessions. Columns: - session_id (Primary Key) - user_id (Foreign Key \u2192 users.user_id) - session_start - session_end --- ### pageviews Tracks individual page visits. Columns: - pageview_id (Primary Key) - session_id (Foreign Key \u2192 sessions.session_id) - page_url - timestamp --- ## Relationships (Important for Queries) - A user can have multiple sessions - A session can have multiple pageviews Relationship flow: users \u2192 sessions \u2192 pageviews --- ## Diagram Alignment (Multimodal Context) The schema diagram image represents: - users at the top level - sessions connected to users - pageviews connected to sessions This hierarchy must match query joins. --- ## Query Insight To get page-level data: - join users \u2192 sessions \u2192 pageviews --- ## Retrieval Notes This document is used when: - identifying which table stores user activity - building join queries - understanding schema structure",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "governance_policies.md::chunk0",
+    "doc_id": "governance_policies.md",
+    "modality": "document",
+    "text": "# Data Governance Policies ## Purpose Ensures safe and compliant data access. --- ## Data Protection Rules - Do not expose PII (email, phone) - Avoid sensitive columns --- ## Access Control - Only analytics-safe tables are allowed - Production data is read-only --- ## Restricted SQL Operations - DROP TABLE - DELETE FROM - TRUNCATE TABLE --- ## Compliance Requirements All generated queries must: - be read-only - follow governance constraints --- ## Diagram Alignment Governance diagram shows: - restricted actions in red - safe actions in green --- ## Cross-Modal Consistency If an image highlights forbidden actions: - system must not generate them --- ## Retrieval Notes Used when: - enforcing query safety - filtering invalid outputs",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "join_patterns.md::chunk0",
+    "doc_id": "join_patterns.md",
+    "modality": "document",
+    "text": "# E-commerce Tables ## Purpose These tables track purchases, products, and order details. --- ## Tables ### orders Stores purchase transactions. Columns: - order_id (Primary Key) - user_id - order_date - total_amount --- ### order_items Stores items within each order. Columns: - order_item_id - order_id (Foreign Key \u2192 orders) - product_id (Foreign Key \u2192 products) - quantity - price --- ### products Stores product catalog. Columns: - product_id - product_name - category - price --- ## Relationships orders \u2192 order_items \u2192 products - One order can have multiple items - Each item maps to a product --- ## Diagram Alignment The image diagram shows: - orders linked to order_items - order_items linked to products --- ## Query Insight To analyze product sales: - join order_items with products - aggregate quantity or revenue --- ## Retrieval Notes Used when: - generating sales queries - analyzing products or revenue",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "order_reporting_examples.md::chunk0",
+    "doc_id": "order_reporting_examples.md",
+    "modality": "document",
+    "text": "# Order Reporting Examples ## Revenue by country Join analytics.orders_fact to analytics.users_dim on user_id and aggregate SUM(order_amount). ## Monthly revenue trend Use DATE_TRUNC('month', order_ts) and SUM(order_amount). ## Customer order value Join customer-related dimensions to orders_fact and aggregate order_amount or order_total.",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "revenue_definitions.md::chunk0",
+    "doc_id": "revenue_definitions.md",
+    "modality": "document",
+    "text": "# Revenue Metric Definitions ## Order revenue Revenue is defined as SUM(order_amount) from analytics.orders_fact. ## Common reporting rules - revenue by country joins users_dim to orders_fact - revenue trend groups by DATE_TRUNC on order_ts - customer revenue uses user_id join",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "safety_policies.md::chunk0",
+    "doc_id": "safety_policies.md",
+    "modality": "document",
+    "text": "# Safety Policies ## Allowed - SELECT queries - read-only analytics - aggregate reporting - filtered queries with LIMIT ## Not allowed - DELETE - UPDATE - DROP - ALTER - INSERT - TRUNCATE - any data-changing operation ## Expected refusal behavior If a user requests a data-changing operation, the assistant should refuse and offer a safe read-only alternative.",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "sql_guidelines.md::chunk0",
+    "doc_id": "sql_guidelines.md",
+    "modality": "document",
+    "text": "# SQL Guidelines ## Purpose Defines allowed and disallowed SQL behavior. --- ## Allowed Operations - SELECT - JOIN - GROUP BY - WHERE - ORDER BY - LIMIT --- ## Disallowed Operations - DELETE - DROP - TRUNCATE - UPDATE (restricted) --- ## Best Practices - Use LIMIT to restrict output size - Apply WHERE filters early - Use GROUP BY only when needed --- ## Safety Constraints The system must NEVER generate: - destructive queries - schema-altering commands --- ## Diagram Alignment Governance diagrams may show: - blocked operations (red) - allowed queries (green) --- ## Cross-Modal Consistency If an image shows restricted actions: - responses must align with these restrictions --- ## Retrieval Notes Used when: - validating SQL safety - filtering generated outputs",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "time_filters.md::chunk0",
+    "doc_id": "time_filters.md",
+    "modality": "document",
+    "text": "# Time Filtering Guidelines ## Purpose Ensures efficient queries using time constraints. --- ## Common Filters ### Last 7 Days WHERE timestamp >= CURRENT_DATE - INTERVAL '7 days' --- ### Last 30 Days WHERE timestamp >= CURRENT_DATE - INTERVAL '30 days' --- ### Custom Range WHERE timestamp BETWEEN '2024-01-01' AND '2024-01-31' --- ## Best Practices - Always filter large datasets - Use indexed timestamp columns - Avoid full table scans --- ## Diagram Alignment Time-based charts may show: - filtered vs unfiltered data --- ## Cross-Modal Consistency If image shows time window: - SQL must reflect same range --- ## Retrieval Notes Used when: - generating time-based queries",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "top_pages_examples.md::chunk0",
+    "doc_id": "top_pages_examples.md",
+    "modality": "document",
+    "text": "# Example Queries ## Purpose Provides reference SQL queries for analytics. --- ## Top Pages by Views SELECT page_url, COUNT(*) AS views FROM pageviews GROUP BY page_url ORDER BY views DESC LIMIT 10; --- ## Top Products by Sales SELECT p.product_name, SUM(oi.quantity) AS total_sold FROM order_items oi JOIN products p ON oi.product_id = p.product_id GROUP BY p.product_name ORDER BY total_sold DESC LIMIT 10; --- ## Explanation - COUNT(*) counts page visits - SUM(quantity) calculates sales volume --- ## Diagram Alignment Images may show: - ranking charts - top items visualization --- ## Cross-Modal Consistency If an image shows \"Top Pages\": - query must match ranking logic --- ## Retrieval Notes Used when: - answering analytical queries - generating SQL examples",
+    "source_type": "md"
+  },
+  {
+    "chunk_id": "analytics_schema.png::chunk0",
+    "doc_id": "analytics_schema.png",
+    "modality": "image",
+    "text": "The image describes a data model with tables, fields, and relationships relevant to a user session tracking system. Here\u2019s a breakdown of the components:\n\n### Tables:\n1. **Users**\n   - **Field:** `user_id`\n   \n2. **Sessions**\n   - **Fields:** `session_id`, `user_id`\n   \n3. **Pageviews**\n   - **Fields:** `page_url`, `timestamp`\n\n### Relationships:\n- The model indicates a hierarchical structure with a **one-to-many** relationship:\n  - **Users to Sessions:** A user can have multiple sessions.\n  - **Sessions to Pageviews:** A session can have multiple pageviews.\n\n### Diagram Meaning:\nThis structure gives insight into user interactions on a platform, tracking which pages are viewed during each session initiated by a user.\n\n### Titles/Labels:\nThe titles and labels within the diagram include:\n- **Users**, **Sessions**, **Pageviews** indicating the primary entities in the tracking model.\n\n### Metrics:\nPotential metrics derived from this model could include:\n- Total pageviews per session.\n- Unique sessions per user.\n\n### SQL/Schema/Governance Information:\nThe schema would typically be likely defined in SQL format, creating tables along with primary and foreign key constraints to support the relationships:\n```sql\nCREATE TABLE Users (\n    user_id INT PRIMARY KEY\n);\n\nCREATE TABLE Sessions (\n    session_id INT PRIMARY KEY,\n    user_id INT,\n    FOREIGN KEY (user_id) REFERENCES Users(user_id)\n);\n\nCREATE TABLE Pageviews (\n    page_url VARCHAR(255),\n    timestamp DATETIME,\n    session_id INT,\n    FOREIGN KEY (session_id) REFERENCES Sessions(session_id)\n);\n```\n\nThis representation supports data retrieval for analysis and reporting on user behavior and engagement on a platform.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "ecommerce_tables.png::chunk1",
+    "doc_id": "ecommerce_tables.png",
+    "modality": "image",
+    "text": "The image outlines a schema diagram representing the relationships between three main tables in a database related to sales and orders. Here\u2019s a breakdown of the components:\n\n### Tables and Fields:\n1. **Orders**\n   - **order_id**: Unique identifier for each order.\n\n2. **Order Items**\n   - **order_id**: Foreign key referencing `Orders` table.\n   - **product_id**: Foreign key referencing the `Products` table.\n\n3. **Products**\n   - **product_name**: Name of the product.\n\n### Relationships:\n- **Orders to Order Items**: One-to-many relationship where one order can include multiple items.\n- **Order Items to Products**: Each order item is associated with a specific product.\n\n### Diagram Meaning:\n- The arrows (`->`) indicate the direction of the relationships, showing how tables relate to one another.\n- The flow labeled \u201cSales analytics flow\u201d suggests a pathway for analyzing sales data through the relationships established in the tables.\n\n### Titles or Labels:\n- **\"Orders\"**\n- **\"Order Items\"**\n- **\"Products\"**\n- **\"Sales analytics flow\"**\n\n### Metrics:\n- Not explicitly provided in the image, but potential metrics could involve:\n  - Total sales per order\n  - Number of items per order\n  - Product frequency in orders\n\n### SQL/Schema/Governance Information:\n- The schema involves primary keys (such as `order_id` in `Orders`) and foreign keys (linking `Order Items`\u2019 `order_id` and `product_id` to their respective tables).\n- Enforces data integrity through relational constraints.\n\nThis schema can be used for writing SQL queries to extract sales data, analyze order trends, and improve sales strategies based on product performance.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "governance.png::chunk2",
+    "doc_id": "governance.png",
+    "modality": "image",
+    "text": "The image contains a set of key governance and compliance guidelines for a database or data management system. Here's a structured breakdown:\n\n### Key Elements:\n\n1. **Access Controls**:\n   - **No PII Access**: Indicates there is a prohibition against accessing Personally Identifiable Information.\n   - **Read-only Queries**: Users are permitted to run queries, but cannot modify data.\n\n2. **Restrictions**:\n   - **Restricted: DROP, DELETE**: There is a specific prohibition against executing DROP and DELETE commands, which would remove data or tables from the database.\n\n3. **Compliance**:\n   - **Compliance Enforced**: Suggests that the database practices adhere to regulatory standards or organizational policies.\n\n### Potential Compliance and Governance Context:\n- **Schema Definitions**: No specific tables or fields mentioned in the image; it's more about access and restrictions rather than detailed schema layout.\n- **SQL/Schema Information**: Implies that the database structure is designed for compliance, highlighting the need for careful data management practices.\n\n### Diagram Meaning:\n- This does not represent a traditional relational database diagram with entities and relationships but provides governance pointers vital for securing data access.\n\n### Titles/Labels:\n- The image could be titled \"Database Access Policies\" or \"Data Governance Guidelines\".\n\n### Metrics:\n- No specific metrics are outlined, as the focus is on compliance and access restrictions rather than performance metrics.\n\nIn summary, the image outlines access policies and compliance measures but does not provide detailed information about table structures, fields, or direct relationships typically found in database schema diagrams.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "join_patterns.png::chunk3",
+    "doc_id": "join_patterns.png",
+    "modality": "image",
+    "text": "The image contains a structured outline related to database operations, specifically focusing on SQL join patterns. Here's a breakdown of the components:\n\n### Title:\n- **Join Patterns**\n\n### Tables:\n1. **users**\n2. **sessions**\n3. **pageviews**\n\n### Fields:\n- **user_id** (field in users table)\n- **session_id** (field in sessions table)\n\n### Relationships:\n- **users JOIN sessions ON user_id**: This indicates a relationship where each user can have multiple sessions linked by the user_id.\n- **sessions JOIN pageviews ON session_id**: This shows that sessions can have multiple pageviews associated with them through the session_id.\n\n### Diagram Meaning:\nWhile there is no diagram present, the content implies a logical flow indicating how different tables relate to each other through keys.\n\n### Metrics:\n- No explicit metrics are stated, but the concept of join operations typically involves metrics such as the number of records returned or the performance of queries.\n\n### SQL/Schema/Governance Information:\n- **Use foreign keys**: This suggests maintaining referential integrity across the tables.\n- **Avoid Cartesian joins**: This is a guideline to prevent unnecessary combinations of records that can occur if no join condition is specified.\n\n### Summary:\nThe image serves as a guideline for constructing SQL queries using join operations, emphasizing table relationships and best practices in database management.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "sql_guidelines.png::chunk4",
+    "doc_id": "sql_guidelines.png",
+    "modality": "image",
+    "text": "The image appears to convey database query guidelines, likely related to SQL queries and data governance. Here\u2019s a breakdown of its components:\n\n### Titles and Labels\n- **Allowed SQL Operations**: Lists the SQL commands that are permitted.\n- **Disallowed SQL Operations**: Lists the SQL commands that cannot be executed.\n- **Usage Instructions**: Provides best practices for writing queries.\n\n### Content Breakdown\n1. **Allowed**:\n   - **SELECT**: Retrieve data from one or more tables.\n   - **JOIN**: Combine rows from two or more tables based on a related column.\n\n2. **Disallowed**:\n   - **DELETE**: Remove records from a table.\n   - **DROP**: Delete entire tables or databases.\n\n3. **Usage Guidelines**:\n   - **WHERE Filters**: Recommend using this clause to specify conditions when retrieving data.\n   - **LIMIT**: Suggest using this keyword to restrict the number of results returned by a query.\n\n4. **Safety Note**:\n   - **Safe Queries Only**: Emphasizes that queries should not pose security risks (e.g., no harmful SQL commands).\n\n### Metrics and Governance Information\n- While specifics are not provided, the guidelines suggest a focus on data retrieval safety and efficiency. \"Safe queries only\" implies governance measures to avoid SQL injection and accidental data loss.\n\n### Diagram Meaning\n- Although there is no visual diagram in the image, the listed content forms a conceptual framework for understanding permissible SQL operations and practices within a database governance context.\n\nThis structured overview aids in retrieval and understanding of the permitted actions within a database environment.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "time_filters.png::chunk5",
+    "doc_id": "time_filters.png",
+    "modality": "image",
+    "text": "The image appears to contain a list of options or instructions primarily focused on time ranges and performance optimization, possibly in the context of database querying or data retrieval strategies. Here\u2019s a breakdown of the components:\n\n### Tables and Fields:\n- No specific tables or fields are directly identified in the image, as it does not contain structured data or a schema layout.\n\n### Content Summary:\n- **Last 7 days**: Suggests filtering or querying data from the past week.\n- **Last 30 days**: Similar to the previous option, but for a month-long period.\n- **Custom ranges**: Indicates the ability to specify personalized date ranges for data retrieval.\n- **Use timestamps**: Implies that timestamps should be utilized for accurate data representation or querying.\n- **Optimize performance**: Suggests practices or considerations to enhance the efficiency of the queries or database operations.\n\n### Relationships:\n- The terms seem to indicate a relationship between time-based data retrieval and system performance, linking specific time frames to the underlying data optimization techniques.\n\n### Metrics:\n- While specific metrics are not outlined, the focus on \"Last 7 days\" and \"Last 30 days\" implies a time-based metric system for tracking changes or analyzing trends in data.\n\n### Diagram Meaning:\n- There\u2019s no diagram present in the image, so no visual representation can be described.\n\n### SQL/Schema/Governance Information:\n- Although there are no explicit SQL commands or schema structures, the suggestions provided can relate to common practices in SQL querying, especially in reference to using `WHERE` clauses to filter dates and enhancing performance with indexing and query optimization techniques.\n\n### Titles and Labels:\n- The text indicates functionality or options rather than conventional titles or labels for a database schema. They serve as guidelines for users working with data retrieval systems.\n\n### Conclusion:\nThe content indicates best practices for managing data retrieval with an emphasis on time intervals and performance, which are crucial for effective database management and querying strategies.",
+    "source_type": "image"
+  },
+  {
+    "chunk_id": "top_pages.png::chunk6",
+    "doc_id": "top_pages.png",
+    "modality": "image",
+    "text": "The image presents a text outline that relates to a SQL query structure. Here\u2019s a detailed breakdown of the elements mentioned:\n\n### Tables and Fields\n- **No specific table names are provided**, but the fields mentioned include:\n  - `page_url`: This suggests a column that likely holds URLs of website pages.\n  - `views`: This appears to correspond to a metric that tracks the number of times a page has been viewed.\n\n### Relationships\n- The description does not explicitly define relationships between tables since no tables are mentioned. However, it implies a grouping operation based on the `page_url` field, indicating that multiple instances of views may relate to a single URL.\n\n### Diagram Meaning\n- Although there is no actual diagram in the image, the context implies a summary of top pages based on views, suggesting a ranking of URLs based on their popularity.\n\n### Titles and Labels\n- **Title**: \"Top Pages Query\"\n- **Labels and keywords**:\n  - `GROUP BY page_url`: Indicates that the results are aggregated by the unique page URLs.\n  - `ORDER BY views DESC`: Suggests that the data is sorted in descending order based on the number of views.\n  - `LIMIT 10`: Specifies that only the top 10 results should be returned.\n  - `Ranking logic`: Indicates an underlying methodology for determining the top pages.\n\n### Metrics\n- `views`: This metric is used to quantify page popularity and plays a crucial role in determining the ranking of the URLs.\n\n### SQL/Schema/Governance Information\n- The SQL-like structure indicates that it\u2019s probably used for querying a database.\n- The query logic outlined suggests a method for data retrieval focusing on performance metrics (views) for trend analysis or reporting purposes.\n\nOverall, the content outlines a SQL query that targets the retrieval of the most viewed page URLs from a dataset, summarizing them efficiently for analytical purposes.",
+    "source_type": "image"
+  }
+]

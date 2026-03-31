@@ -1,0 +1,6 @@
+{
+  "evaluated_examples": 6,
+  "cross_modal_agreement": 0.4396284503431697,
+  "expected_source_retrieval_rate": 1.0,
+  "note": "Agreement uses normalized string similarity across text/image/document answers."
+}

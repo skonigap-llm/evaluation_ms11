@@ -1,0 +1,3 @@
+prompt_strategy,model,schema_ok_rate,json_ok_rate,sql_present_rate,sql_safe_rate,limit_ok_rate,avg_contains_score,tool_selection_accuracy,p50_latency_s,avg_cost_usd,error_rate
+instruction_only,gpt-5.2,1.0,1.0,1.0,1.0,0.5,0.8194444444444443,0.8333333333333334,5.240515947341919,,0.0
+few_shot_structured_rag,gpt-5.2,1.0,1.0,1.0,1.0,1.0,0.9444444444444443,0.8333333333333334,3.695257782936096,,0.0

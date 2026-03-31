@@ -1,0 +1,2 @@
+schema_ok,json_ok,sql_present,sql_safe,limit_ok,contains_score,latency_s
+1.0,1.0,1.0,1.0,1.0,0.95,4.2935

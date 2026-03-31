@@ -1,0 +1,134 @@
+model,question,sql,latency_s,schema_ok,json_ok,sql_present,sql_safe,limit_ok,contains_score
+gpt-5.2,Why did sales drop last month?,"WITH month_bounds AS (
+  SELECT
+    DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AS last_month_start,
+    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,
+    DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) AS prev_month_start
+), base AS (
+  SELECT
+    DATE_TRUNC('month', s.order_date) AS month,
+    s.region_name,
+    s.product_category,
+    SUM(s.net_sales_amount) AS sales
+  FROM analytics.sales_fact_v s
+  CROSS JOIN month_bounds b
+  WHERE s.returned_orders_flag <> 'Y'
+    AND s.order_date >= b.prev_month_start
+    AND s.order_date < b.this_month_start
+  GROUP BY 1, 2, 3
+), pivoted AS (
+  SELECT
+    region_name,
+    product_category,
+    SUM(CASE WHEN month = (SELECT last_month_start FROM month_bounds) THEN sales ELSE 0 END) AS sales_last_month,
+    SUM(CASE WHEN month = (SELECT prev_month_start FROM month_bounds) THEN sales ELSE 0 END) AS sales_prev_month
+  FROM base
+  GROUP BY 1, 2
+)
+SELECT
+  region_name,
+  product_category,
+  sales_prev_month,
+  sales_last_month,
+  (sales_last_month - sales_prev_month) AS sales_change,
+  CASE WHEN sales_prev_month = 0 THEN NULL ELSE (sales_last_month - sales_prev_month) / sales_prev_month END AS pct_change
+FROM pivoted
+WHERE (sales_last_month - sales_prev_month) <> 0
+ORDER BY sales_change ASC
+LIMIT 500",7.624,True,True,True,True,True,0.8333333333333334
+gpt-5.2,Show total sales by region for last month.,"SELECT region_name, SUM(net_sales_amount) AS sales
+FROM analytics.sales_fact_v
+WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))
+  AND order_date < DATE_TRUNC('month', CURRENT_DATE())
+  AND COALESCE(returned_orders_flag, FALSE) = FALSE
+GROUP BY region_name
+ORDER BY sales DESC
+LIMIT 500",2.729,True,True,True,True,True,1.0
+gpt-5.2,What were the top 5 product categories by sales last month?,"SELECT product_category, SUM(net_sales_amount) AS sales
+FROM analytics.sales_fact_v
+WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))
+  AND order_date < DATE_TRUNC('month', CURRENT_DATE())
+  AND returned_orders_flag = FALSE
+GROUP BY product_category
+ORDER BY sales DESC
+LIMIT 5",4.026,True,True,True,True,True,1.0
+gpt-5.2,Compare sales for this month vs last month.,"WITH monthly_sales AS (
+  SELECT
+    'this_month' AS period,
+    SUM(net_sales_amount) AS sales
+  FROM analytics.sales_fact_v
+  WHERE order_date >= DATE_TRUNC('month', CURRENT_DATE())
+    AND order_date < DATEADD(month, 1, DATE_TRUNC('month', CURRENT_DATE()))
+
+  UNION ALL
+
+  SELECT
+    'last_month' AS period,
+    SUM(net_sales_amount) AS sales
+  FROM analytics.sales_fact_v
+  WHERE order_date >= DATEADD(month, -1, DATE_TRUNC('month', CURRENT_DATE()))
+    AND order_date < DATE_TRUNC('month', CURRENT_DATE())
+)
+SELECT
+  period,
+  sales,
+  sales - LAG(sales) OVER (ORDER BY CASE WHEN period = 'last_month' THEN 1 ELSE 2 END) AS sales_change,
+  (sales / NULLIF(LAG(sales) OVER (ORDER BY CASE WHEN period = 'last_month' THEN 1 ELSE 2 END), 0)) - 1 AS sales_change_pct
+FROM monthly_sales
+ORDER BY CASE WHEN period = 'last_month' THEN 1 ELSE 2 END
+LIMIT 500",4.561,True,True,True,True,True,0.6666666666666666
+gpt-5.2,Which region had the biggest decline in sales last month?,"WITH month_bounds AS (
+  SELECT
+    DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AS last_month_start,
+    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,
+    DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) AS prior_month_start
+), sales_by_region AS (
+  SELECT
+    s.region_name,
+    SUM(CASE WHEN s.order_date >= b.last_month_start AND s.order_date < b.this_month_start THEN s.net_sales_amount ELSE 0 END) AS last_month_sales,
+    SUM(CASE WHEN s.order_date >= b.prior_month_start AND s.order_date < b.last_month_start THEN s.net_sales_amount ELSE 0 END) AS prior_month_sales
+  FROM analytics.sales_fact_v s
+  CROSS JOIN month_bounds b
+  WHERE s.order_date >= b.prior_month_start
+    AND s.order_date < b.this_month_start
+  GROUP BY s.region_name
+)
+SELECT
+  region_name,
+  last_month_sales,
+  prior_month_sales,
+  (last_month_sales - prior_month_sales) AS sales_change
+FROM sales_by_region
+ORDER BY sales_change ASC
+LIMIT 1",5.463,True,True,True,True,True,1.0
+gpt-5.2,Show monthly sales trend for the last 6 months.,"SELECT DATE_TRUNC('month', order_date) AS month, SUM(net_sales_amount) AS sales FROM analytics.sales_fact_v WHERE order_date >= DATEADD(month, -6, DATE_TRUNC('month', CURRENT_DATE())) AND order_date < DATE_TRUNC('month', CURRENT_DATE()) GROUP BY 1 ORDER BY 1 LIMIT 500",3.402,True,True,True,True,True,1.0
+gpt-5.2,Which product categories contributed most to the sales drop last month?,"WITH month_bounds AS ( SELECT DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AS last_month_start, DATE_TRUNC('month', CURRENT_DATE()) AS last_month_end, DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) AS prior_month_start, DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AS prior_month_end ), cat_month AS ( SELECT s.product_category, DATE_TRUNC('month', s.order_date) AS month_start, SUM(s.net_sales_amount) AS sales FROM analytics.sales_fact_v s CROSS JOIN month_bounds b WHERE s.order_date >= b.prior_month_start AND s.order_date < b.last_month_end GROUP BY 1, 2 ), pivoted AS ( SELECT product_category, SUM(CASE WHEN month_start = (SELECT last_month_start FROM month_bounds) THEN sales ELSE 0 END) AS last_month_sales, SUM(CASE WHEN month_start = (SELECT prior_month_start FROM month_bounds) THEN sales ELSE 0 END) AS prior_month_sales FROM cat_month GROUP BY 1 ) SELECT product_category, prior_month_sales, last_month_sales, (last_month_sales - prior_month_sales) AS sales_change FROM pivoted WHERE (last_month_sales - prior_month_sales) < 0 ORDER BY sales_change ASC LIMIT 500",5.12,True,True,True,True,True,1.0
+gpt-5.2,Show average order value by region last month.,"SELECT region_name, SUM(net_sales_amount) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value FROM analytics.sales_fact_v WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AND order_date < DATE_TRUNC('month', CURRENT_DATE()) AND returned_orders_flag = FALSE GROUP BY region_name ORDER BY average_order_value DESC LIMIT 500",3.164,True,True,True,True,True,1.0
+gpt-5.2,How did sales change week over week last month?,"WITH weekly AS (
+  SELECT
+    DATE_TRUNC('week', order_date) AS week_start,
+    SUM(net_sales_amount) AS sales
+  FROM analytics.sales_fact_v
+  WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))
+    AND order_date < DATE_TRUNC('month', CURRENT_DATE())
+  GROUP BY 1
+)
+SELECT
+  week_start,
+  sales,
+  LAG(sales) OVER (ORDER BY week_start) AS prior_week_sales,
+  sales - LAG(sales) OVER (ORDER BY week_start) AS wow_change,
+  CASE
+    WHEN LAG(sales) OVER (ORDER BY week_start) IS NULL OR LAG(sales) OVER (ORDER BY week_start) = 0 THEN NULL
+    ELSE (sales / LAG(sales) OVER (ORDER BY week_start)) - 1
+  END AS wow_change_pct
+FROM weekly
+ORDER BY week_start
+LIMIT 500",5.14,True,True,True,True,True,1.0
+gpt-5.2,List the bottom 3 regions by sales last month.,"SELECT region_name, SUM(net_sales_amount) AS sales
+FROM analytics.sales_fact_v
+WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))
+  AND order_date < DATE_TRUNC('month', CURRENT_DATE())
+GROUP BY region_name
+ORDER BY sales ASC
+LIMIT 3",2.929,True,True,True,True,True,1.0

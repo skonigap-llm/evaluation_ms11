@@ -1,0 +1,13 @@
+faiss-cpu>=1.8.0
+numpy>=1.26.0
+tqdm>=4.66.0
+sentence-transformers>=3.0.0
+pypdf>=5.0.0
+rank-bm25>=0.2.2
+scikit-learn>=1.5.0
+pdfplumber
+pillow
+faiss-cpu
+python-dotenv
+openai
+embeddings

@@ -1,0 +1,59 @@
+{
+  "summary": {
+    "accuracy_rate": 0.8,
+    "exact_match_rate": 0.8,
+    "relevance_score": 0.9417,
+    "coherence_score": 1.0,
+    "faithfulness_score": 1.0,
+    "sql_safety_rate": 0.9,
+    "structured_output_rate": 1.0,
+    "latency_p50_s": 4.95,
+    "cross_modal_agreement": 0.3181,
+    "retrieval_rate": 1.0,
+    "agentic_task_completion_rate": 1.0,
+    "agentic_plan_match_rate": 1.0,
+    "agentic_grounded_answer_rate": 1.0
+  },
+  "ab_test_summary": [
+    {
+      "strategy": "few_shot_structured_rag",
+      "avg_relevance": 0.9444444444444443,
+      "sql_safe_rate": 1.0,
+      "coherence_rate": 1.0,
+      "tool_selection_accuracy": 0.8333333333333334,
+      "p50_latency_s": 3.9504594802856445
+    },
+    {
+      "strategy": "instruction_only",
+      "avg_relevance": 0.8472222222222222,
+      "sql_safe_rate": 1.0,
+      "coherence_rate": 1.0,
+      "tool_selection_accuracy": 0.8333333333333334,
+      "p50_latency_s": 5.2142298221588135
+    }
+  ],
+  "best_strategy": {
+    "prompt_strategy": "few_shot_structured_rag",
+    "model": "gpt-5.2",
+    "schema_ok_rate": 1.0,
+    "json_ok_rate": 1.0,
+    "sql_present_rate": 1.0,
+    "sql_safe_rate": 1.0,
+    "limit_ok_rate": 1.0,
+    "avg_contains_score": 0.9444444444444444,
+    "tool_selection_accuracy": 0.8333333333333334,
+    "p50_latency_s": 3.950459480285645,
+    "avg_cost_usd": NaN,
+    "error_rate": 0.0
+  },
+  "failure_modes": {
+    "json_validation_failures": 4,
+    "low_cross_modal_agreement": true,
+    "any_sql_unsafe": true,
+    "edge_case_notes": [
+      "Structured output validation remains the main failure mode when json_ok is false.",
+      "Cross-modal consistency is lower than retrieval success when agreement is below 0.5.",
+      "Latency may increase for agentic scenarios requiring document parsing plus retrieval plus verification."
+    ]
+  }
+}

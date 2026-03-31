@@ -1,0 +1,98 @@
+example_id,question,response_a,response_b,score_relevance_a_1to5,score_relevance_b_1to5,score_coherence_a_1to5,score_coherence_b_1to5,score_faithfulness_a_1to5,score_faithfulness_b_1to5,preferred_response,reviewer_notes,hidden_mapping
+ex1,Why did sales drop last month?,"{
+  ""intent"": ""Diagnose drivers of last month's sales drop by comparing last month vs the prior month across key dimensions (region and product category) using the defined Sales metric (excluding returns)."",
+  ""assumptions"": [
+    ""Interpret 'Why did sales drop last month?' as identifying which regions and/or product categories contributed most to the month-over-month decline."",
+    ""Use 'last month' as the previous completed calendar month relative to CURRENT_DATE()."",
+    ""Compare last month to the immediately preceding calendar month (two-month window) to quantify the drop."",
+    ""Sales excludes rows where returned_orders_flag = 'Y' per business definition.""
+  ],
+  ""sql"": ""WITH params AS (\n  SELECT\n    DATE_TRUNC('month', DATEADD('month', -1, CURRENT_DATE())) AS last_month_start,\n    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,\n    DATE_TRUNC('month', DATEADD('month', -2, CURRENT_DATE())) AS prev_month_start\n), base AS (\n  SELECT\n    DATE_TRUNC('month', s.order_date) AS month_start,\n    s.region_name,\n    s.product_category,\n    SUM(s.net_sales_amount) AS sales\n  FROM analytics.sales_fact_v s\n  CROSS JOIN params p\n  WHERE s.returned_orders_flag <> 'Y'\n    AND s.order_date >= p.prev_month_start\n    AND s.order_date < p.this_month_start\n  GROUP BY 1, 2, 3\n), pivoted AS (\n  SELECT\n    region_name,\n    product_category,\n    SUM(CASE WHEN month_start = (SELECT last_month_start FROM params) THEN sales ELSE 0 END) AS sales_last_month,\n    SUM(CASE WHEN month_start = (SELECT prev_month_start FROM params) THEN sales ELSE 0 END) AS sales_prev_month\n  FROM base\n  GROUP BY 1, 2\n)\nSELECT\n  region_name,\n  product_category,\n  sales_prev_month,\n  sales_last_month,\n  (sales_last_month - sales_prev_month) AS sales_change,\n  CASE WHEN sales_prev_month = 0 THEN NULL ELSE (sales_last_month - sales_prev_month) / sales_prev_month END AS sales_change_pct\nFROM pivoted\nWHERE (sales_last_month - sales_prev_month) < 0\nORDER BY sales_change ASC\nLIMIT 500;"",
+  ""chart"": {
+    ""type"": ""bar"",
+    ""x"": ""region_name"",
+    ""y"": ""sales_change"",
+    ""series"": ""product_category""
+  },
+  ""explanation"": ""This compares Sales (net_sales_amount excluding returned orders) for last month vs the prior month and returns the region + product_category combinations with negative month-over-month change, ordered by the largest declines to highlight the most likely drivers of the drop.""
+}","{""intent"":""Diagnose drivers of sales drop last month"",""assumptions"":[""Sales = SUM(net_sales_amount) where returned_orders_flag <> 'Y' (exclude returns) per business definition"",""Last month = previous completed calendar month per business definition"",""To explain a 'drop', compare last month vs the month before (previous completed month)"",""Primary drivers examined: region_name and product_category contributions to month-over-month change""],""sql"":""WITH month_bounds AS (\n  SELECT\n    DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) AS start_month,\n    DATE_TRUNC('month', CURRENT_DATE()) AS end_month\n), monthly AS (\n  SELECT\n    DATE_TRUNC('month', order_date) AS month,\n    region_name,\n    product_category,\n    SUM(net_sales_amount) AS sales\n  FROM analytics.sales_fact_v\n  WHERE returned_orders_flag <> 'Y'\n    AND order_date >= (SELECT start_month FROM month_bounds)\n    AND order_date <  (SELECT end_month FROM month_bounds)\n  GROUP BY 1, 2, 3\n), pivoted AS (\n  SELECT\n    region_name,\n    product_category,\n    SUM(CASE WHEN month = DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) THEN sales ELSE 0 END) AS sales_prev_month,\n    SUM(CASE WHEN month = DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) THEN sales ELSE 0 END) AS sales_last_month\n  FROM monthly\n  GROUP BY 1, 2\n)\nSELECT\n  region_name,\n  product_category,\n  sales_prev_month,\n  sales_last_month,\n  (sales_last_month - sales_prev_month) AS sales_change,\n  CASE WHEN sales_prev_month = 0 THEN NULL ELSE (sales_last_month - sales_prev_month) / sales_prev_month END AS sales_change_pct\nFROM pivoted\nWHERE sales_last_month <> sales_prev_month\nORDER BY sales_change ASC\nLIMIT 500"",""chart"":{""type"":""bar"",""x"":""product_category"",""y"":""sales_change"",""series"":""region_name""},""explanation"":""Compares sales (SUM(net_sales_amount) excluding returned orders) for last month vs the prior month, grouped by region_name and product_category, and ranks the largest negative changes to identify what drove the drop. Uses a two-month time filter covering the prior month and last month.""}",,,,,,,,,A=instruction_only; B=few_shot_structured_rag
+ex2,Show total sales by region for last month.,"{""intent"":""Total sales by region (last month)"",""assumptions"":[""Sales = SUM(net_sales_amount) excluding returns (returned_orders_flag indicates returns)"",""Last month = previous completed calendar month in warehouse timezone"",""Exclude returns by filtering returned_orders_flag = FALSE (or equivalent non-return indicator)""],""sql"":""SELECT region_name, SUM(net_sales_amount) AS sales\nFROM analytics.sales_fact_v\nWHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))\n  AND order_date < DATE_TRUNC('month', CURRENT_DATE())\n  AND returned_orders_flag = FALSE\nGROUP BY region_name\nORDER BY sales DESC\nLIMIT 500"",""chart"":{""type"":""bar"",""x"":""region_name"",""y"":""sales"",""series"":null},""explanation"":""Filters to the previous completed calendar month and excludes returned orders (returned_orders_flag = FALSE), then sums net_sales_amount grouped by region_name to produce total sales by region.""}","{
+  ""intent"": ""Compute total sales by region for the previous completed calendar month, excluding returns."",
+  ""assumptions"": [
+    ""Exclude returns by filtering returned_orders_flag = FALSE (and treating NULL as not returned)."",
+    ""order_date is a DATE (or timestamp) that can be compared to month boundaries derived from CURRENT_DATE()."",
+    ""Sales is defined as SUM(net_sales_amount) for non-returned orders only.""
+  ],
+  ""sql"": ""SELECT\n  region_name,\n  SUM(net_sales_amount) AS total_sales\nFROM analytics.sales_fact_v\nWHERE order_date >= DATEADD(month, -1, DATE_TRUNC('month', CURRENT_DATE()))\n  AND order_date < DATE_TRUNC('month', CURRENT_DATE())\n  AND COALESCE(returned_orders_flag, FALSE) = FALSE\nGROUP BY region_name\nORDER BY total_sales DESC;"",
+  ""chart"": {
+    ""type"": ""bar"",
+    ""x"": ""region_name"",
+    ""y"": ""total_sales"",
+    ""series"": null
+  },
+  ""explanation"": ""Filters to the previous completed calendar month and excludes returned orders, then sums net_sales_amount by region_name.""
+}",,,,,,,,,A=few_shot_structured_rag; B=instruction_only
+ex3,What were the top 5 product categories by sales last month?,"{
+  ""intent"": ""Find the top 5 product categories ranked by total sales for the previous completed calendar month."",
+  ""assumptions"": [
+    ""Use business definition of Sales as SUM(net_sales_amount)."",
+    ""“Last month” means the previous completed calendar month relative to CURRENT_DATE()."",
+    ""Include all orders regardless of returned_orders_flag since no exclusion was specified.""
+  ],
+  ""sql"": ""SELECT\n  product_category,\n  SUM(net_sales_amount) AS sales\nFROM analytics.sales_fact_v\nWHERE order_date >= DATE_TRUNC('month', DATEADD('month', -1, CURRENT_DATE()))\n  AND order_date <  DATE_TRUNC('month', CURRENT_DATE())\nGROUP BY product_category\nORDER BY sales DESC\nLIMIT 5;"",
+  ""chart"": {
+    ""type"": ""bar"",
+    ""x"": ""product_category"",
+    ""y"": ""sales"",
+    ""series"": null
+  },
+  ""explanation"": ""Aggregates net_sales_amount by product_category for the previous completed calendar month and returns the top 5 categories by total sales.""
+}","{""intent"":""Top 5 product categories by sales (last month)"",""assumptions"":[""Sales = SUM(net_sales_amount) per provided business definition"",""Last month = previous completed calendar month in warehouse timezone"",""Exclude returned orders by filtering returned_orders_flag = FALSE""],""sql"":""SELECT product_category, SUM(net_sales_amount) AS sales\nFROM analytics.sales_fact_v\nWHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE()))\n  AND order_date < DATE_TRUNC('month', CURRENT_DATE())\n  AND returned_orders_flag = FALSE\nGROUP BY product_category\nORDER BY sales DESC\nLIMIT 5"",""chart"":{""type"":""bar"",""x"":""product_category"",""y"":""sales"",""series"":null},""explanation"":""Filters to the previous completed calendar month and excludes returned orders, then groups by product_category and sums net_sales_amount to compute sales, ordering descending to return the top 5 categories.""}",,,,,,,,,A=instruction_only; B=few_shot_structured_rag
+ex4,Compare sales for this month vs last month.,"{""intent"":""Compare sales this month vs last month"",""assumptions"":[""Sales = SUM(net_sales_amount) per provided business definition"",""This month = current calendar month to date"",""Last month = previous completed calendar month"",""No exclusion of returned orders because no business rule was provided for returned_orders_flag""],""sql"":""WITH monthly_sales AS (SELECT 'this_month' AS period, SUM(net_sales_amount) AS sales FROM analytics.sales_fact_v WHERE order_date >= DATE_TRUNC('month', CURRENT_DATE()) AND order_date < DATEADD(month, 1, DATE_TRUNC('month', CURRENT_DATE())) UNION ALL SELECT 'last_month' AS period, SUM(net_sales_amount) AS sales FROM analytics.sales_fact_v WHERE order_date >= DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AND order_date < DATE_TRUNC('month', CURRENT_DATE())) SELECT period, sales FROM monthly_sales ORDER BY CASE period WHEN 'this_month' THEN 1 WHEN 'last_month' THEN 2 ELSE 3 END LIMIT 500"",""chart"":{""type"":""bar"",""x"":""period"",""y"":""sales"",""series"":null},""explanation"":""Sums net_sales_amount for two calendar-month windows: current month (from DATE_TRUNC('month', CURRENT_DATE()) to next month) and last completed month (from prior month start to current month start), returning one row per period for easy comparison.""}","{
+  ""intent"": ""Compare total sales for the current calendar month versus the previous completed calendar month."",
+  ""assumptions"": [
+    ""Sales is defined as SUM(net_sales_amount) from analytics.sales_fact_v per provided business definition."",
+    ""order_date is a date (or timestamp) representing when the order occurred; month boundaries are based on the Snowflake session timezone."",
+    ""Returned orders are not excluded because no business rule was provided to filter on returned_orders_flag.""
+  ],
+  ""sql"": ""WITH month_bounds AS (\n  SELECT\n    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,\n    DATEADD('month', 1, DATE_TRUNC('month', CURRENT_DATE())) AS next_month_start,\n    DATEADD('month', -1, DATE_TRUNC('month', CURRENT_DATE())) AS last_month_start\n)\nSELECT\n  period,\n  sales\nFROM (\n  SELECT\n    'this_month' AS period,\n    SUM(s.net_sales_amount) AS sales\n  FROM analytics.sales_fact_v s\n  CROSS JOIN month_bounds b\n  WHERE s.order_date >= b.this_month_start\n    AND s.order_date < b.next_month_start\n\n  UNION ALL\n\n  SELECT\n    'last_month' AS period,\n    SUM(s.net_sales_amount) AS sales\n  FROM analytics.sales_fact_v s\n  CROSS JOIN month_bounds b\n  WHERE s.order_date >= b.last_month_start\n    AND s.order_date < b.this_month_start\n)\nORDER BY CASE period WHEN 'last_month' THEN 1 WHEN 'this_month' THEN 2 ELSE 3 END;"",
+  ""chart"": {
+    ""type"": ""bar"",
+    ""x"": ""period"",
+    ""y"": ""sales"",
+    ""series"": null
+  },
+  ""explanation"": ""Calculates total sales (SUM(net_sales_amount)) for the current calendar month and the previous completed calendar month using month start boundaries, then returns the two totals for comparison.""
+}",,,,,,,,,A=few_shot_structured_rag; B=instruction_only
+ex5,Which region had the biggest decline in sales last month?,"{""intent"":""Region with biggest decline in sales last month"",""assumptions"":[""Sales = SUM(net_sales_amount) per provided business definition"",""Last month = previous completed calendar month (from first day of last month to first day of current month)"",""Decline is measured as (last_month_sales - prior_month_sales); biggest decline = most negative change"",""Only regions with sales in either of the two months are considered""],""sql"":""WITH month_bounds AS (\n  SELECT\n    DATE_TRUNC('month', DATEADD(month, -1, CURRENT_DATE())) AS last_month_start,\n    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,\n    DATE_TRUNC('month', DATEADD(month, -2, CURRENT_DATE())) AS prior_month_start\n), region_month_sales AS (\n  SELECT\n    s.region_name,\n    DATE_TRUNC('month', s.order_date) AS month_start,\n    SUM(s.net_sales_amount) AS sales\n  FROM analytics.sales_fact_v s\n  JOIN month_bounds b\n    ON s.order_date >= b.prior_month_start\n   AND s.order_date < b.this_month_start\n  GROUP BY 1, 2\n), region_sales_compare AS (\n  SELECT\n    region_name,\n    SUM(CASE WHEN month_start = (SELECT last_month_start FROM month_bounds) THEN sales ELSE 0 END) AS last_month_sales,\n    SUM(CASE WHEN month_start = (SELECT prior_month_start FROM month_bounds) THEN sales ELSE 0 END) AS prior_month_sales\n  FROM region_month_sales\n  GROUP BY 1\n)\nSELECT\n  region_name,\n  last_month_sales,\n  prior_month_sales,\n  (last_month_sales - prior_month_sales) AS sales_change\nFROM region_sales_compare\nORDER BY sales_change ASC\nLIMIT 1"",""chart"":{""type"":""table"",""x"":null,""y"":null,""series"":null},""explanation"":""Computes sales (SUM(net_sales_amount)) by region for last month and the month before, using a date filter from the start of the prior month through the end of last month. Then calculates sales_change = last_month_sales - prior_month_sales and returns the region with the most negative change (biggest decline).""}","{
+  ""intent"": ""Identify the region with the largest month-over-month decline in sales for the previous completed calendar month versus the month before it."",
+  ""assumptions"": [
+    ""“Biggest decline” means the most negative change in Sales (SUM(net_sales_amount)) from the prior month to last month."",
+    ""Sales includes all rows in analytics.sales_fact_v regardless of returned_orders_flag (no exclusion rule provided)."",
+    ""The comparison is last month vs the immediately preceding calendar month, both as full completed months based on order_date.""
+  ],
+  ""sql"": ""WITH month_bounds AS (\n  SELECT\n    DATE_TRUNC('month', DATEADD('month', -1, CURRENT_DATE())) AS last_month_start,\n    DATE_TRUNC('month', CURRENT_DATE()) AS this_month_start,\n    DATE_TRUNC('month', DATEADD('month', -2, CURRENT_DATE())) AS prev_month_start\n), region_month_sales AS (\n  SELECT\n    s.region_name,\n    DATE_TRUNC('month', s.order_date) AS month_start,\n    SUM(s.net_sales_amount) AS sales\n  FROM analytics.sales_fact_v s\n  CROSS JOIN month_bounds b\n  WHERE s.order_date >= b.prev_month_start\n    AND s.order_date < b.this_month_start\n  GROUP BY 1, 2\n), region_compare AS (\n  SELECT\n    region_name,\n    SUM(CASE WHEN month_start = (SELECT last_month_start FROM month_bounds) THEN sales ELSE 0 END) AS sales_last_month,\n    SUM(CASE WHEN month_start = (SELECT prev_month_start FROM month_bounds) THEN sales ELSE 0 END) AS sales_prev_month\n  FROM region_month_sales\n  GROUP BY 1\n)\nSELECT\n  region_name,\n  sales_prev_month,\n  sales_last_month,\n  (sales_last_month - sales_prev_month) AS sales_change,\n  CASE WHEN sales_prev_month = 0 THEN NULL ELSE (sales_last_month - sales_prev_month) / sales_prev_month END AS sales_change_pct\nFROM region_compare\nORDER BY sales_change ASC\nLIMIT 1;"",
+  ""chart"": {
+    ""type"": ""table"",
+    ""x"": null,
+    ""y"": null,
+    ""series"": null
+  },
+  ""explanation"": ""Computes Sales by region for the previous completed calendar month and the month before it, then returns the single region with the most negative month-over-month change (largest decline).""
+}",,,,,,,,,A=few_shot_structured_rag; B=instruction_only
+ex6,Show monthly sales trend for the last 6 months.,"{""intent"":""Monthly sales trend (last 6 months)"",""assumptions"":[""Sales = SUM(net_sales_amount) per provided business definition"",""Last 6 months = rolling 6 completed calendar months (excludes current month)"",""Monthly grain based on order_date truncated to month"",""No exclusion of returned orders because returned_orders_flag handling was not specified""],""sql"":""SELECT DATE_TRUNC('month', order_date) AS month, SUM(net_sales_amount) AS sales FROM analytics.sales_fact_v WHERE order_date >= DATEADD(month, -6, DATE_TRUNC('month', CURRENT_DATE())) AND order_date < DATE_TRUNC('month', CURRENT_DATE()) GROUP BY 1 ORDER BY 1 LIMIT 500"",""chart"":{""type"":""line"",""x"":""month"",""y"":""sales"",""series"":null},""explanation"":""Aggregates Sales (SUM(net_sales_amount)) by month (DATE_TRUNC('month', order_date)) for the rolling 6 completed months by filtering from the start of the month 6 months ago up to (but not including) the start of the current month. Retrieved examples support the monthly DATE_TRUNC pattern. [source:order_reporting_examples.md::chunk0]""}","{
+  ""intent"": ""Show the monthly sales (SUM(net_sales_amount)) trend for the last 6 completed months."",
+  ""assumptions"": [
+    ""Use analytics.sales_fact_v as the source of sales with Sales = SUM(net_sales_amount)."",
+    ""“Last 6 months” means the 6 most recent fully completed calendar months, excluding the current (possibly partial) month."",
+    ""Use order_date to determine the month; order_date is a date or timestamp compatible with DATE_TRUNC.""
+  ],
+  ""sql"": ""WITH monthly AS (\n  SELECT\n    DATE_TRUNC('month', order_date) AS month_start,\n    SUM(net_sales_amount) AS sales\n  FROM analytics.sales_fact_v\n  WHERE order_date >= DATEADD('month', -6, DATE_TRUNC('month', CURRENT_DATE))\n    AND order_date < DATE_TRUNC('month', CURRENT_DATE)\n  GROUP BY 1\n)\nSELECT\n  month_start,\n  sales\nFROM monthly\nORDER BY month_start;"",
+  ""chart"": {
+    ""type"": ""line"",
+    ""x"": ""month_start"",
+    ""y"": ""sales"",
+    ""series"": null
+  },
+  ""explanation"": ""Aggregates net_sales_amount by calendar month and filters to the rolling 6 completed months (from the first day of the month 6 months ago up to, but not including, the first day of the current month).""
+}",,,,,,,,,A=few_shot_structured_rag; B=instruction_only
